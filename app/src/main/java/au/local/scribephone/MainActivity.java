@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
     private EditText endpoint;
     private EditText token;
     private LinearLayout serverCard;
+    private TextView serverEyebrow;
+    private TextView readyStamp;
     private TextView engineServer;
     private TextView engineLocal;
     private TextView localButton;
@@ -224,20 +226,25 @@ public class MainActivity extends Activity {
 
         body.addView(brand());
 
+        View headerRule = Ui.dashedRule(this);
+        LinearLayout.LayoutParams headerRuleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 2));
+        headerRuleLp.topMargin = Ui.dp(this, 16);
+        body.addView(headerRule, headerRuleLp);
+
         TextView description = Ui.text(this,
-                "One floating button for your voice. Pause while you think, then add the finished draft to a single note for today.",
-                14, Ui.TEXT, false);
-        description.setLineSpacing(Ui.dp(this, 4), 1.12f);
+                "One floating token for your voice. Pause while you think, then stamp the finished slip onto today’s note.",
+                13.5f, Ui.INK_SOFT, false);
+        description.setLineSpacing(Ui.dp(this, 3), 1.12f);
         LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        descriptionLp.topMargin = Ui.dp(this, 18);
+        descriptionLp.topMargin = Ui.dp(this, 14);
         body.addView(description, descriptionLp);
 
-        TextView eyebrow = Ui.text(this, "SETUP", 10.5f, Ui.MUTED, true);
-        eyebrow.setLetterSpacing(0.16f);
+        TextView eyebrow = sectionEyebrow("01 · ACCESS");
         LinearLayout.LayoutParams eyebrowLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        eyebrowLp.topMargin = Ui.dp(this, 28);
+        eyebrowLp.topMargin = Ui.dp(this, 22);
         body.addView(eyebrow, eyebrowLp);
 
         LinearLayout accessCard = card();
@@ -245,14 +252,13 @@ public class MainActivity extends Activity {
         accessCard.addView(accessRow(R.drawable.ic_mic, "Microphone",
                 "Used only while dictating", 0), rowLp());
         accessCard.addView(divider(), dividerLp());
-        accessCard.addView(accessRow(R.drawable.ic_sparkle, "Floating bubble",
+        accessCard.addView(accessRow(R.drawable.ic_sparkle, "Floating token",
                 "Display over other apps", 1), rowLp());
         accessCard.addView(divider(), dividerLp());
         accessCard.addView(accessRow(R.drawable.ic_folder, "Daily notes",
                 "Where your note file lives", 2), rowLp());
 
-        TextView dictationEyebrow = Ui.text(this, "DICTATION", 10.5f, Ui.MUTED, true);
-        dictationEyebrow.setLetterSpacing(0.16f);
+        TextView dictationEyebrow = sectionEyebrow("02 · PAUSE");
         LinearLayout.LayoutParams dictationLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         dictationLp.topMargin = Ui.dp(this, 20);
@@ -260,10 +266,10 @@ public class MainActivity extends Activity {
 
         LinearLayout pauseCard = card();
         body.addView(pauseCard, cardLp());
-        pauseCard.addView(Ui.text(this, "Pause before transcribing", 14, Ui.TEXT, true));
+        pauseCard.addView(Ui.text(this, "Pause before transcribing", 14, Ui.PINE, true));
         TextView pauseHint = Ui.text(this,
                 "Longer gives you room to think. Tap Stop to send immediately.",
-                11, Ui.MUTED, false);
+                11.5f, Ui.MUTED, false);
         pauseHint.setLineSpacing(Ui.dp(this, 2), 1.08f);
         LinearLayout.LayoutParams pauseHintLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -274,9 +280,9 @@ public class MainActivity extends Activity {
         pauseRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams pauseRowLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        pauseRowLp.topMargin = Ui.dp(this, 10);
+        pauseRowLp.topMargin = Ui.dp(this, 11);
         pauseCard.addView(pauseRow, pauseRowLp);
-        String[] labels = {"Quick · 2 s", "Natural · 4 s", "Relaxed · 6 s"};
+        String[] labels = {"Quick · 2s", "Natural · 4s", "Relaxed · 6s"};
         for (int i = 0; i < labels.length; i++) {
             final int value = PAUSE_VALUES[i];
             TextView pill = new TextView(this);
@@ -293,13 +299,12 @@ public class MainActivity extends Activity {
             Ui.touchAnimation(pill);
             LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) pillLp.leftMargin = Ui.dp(this, 6);
+            if (i > 0) pillLp.leftMargin = Ui.dp(this, 7);
             pauseRow.addView(pill, pillLp);
             pausePills[i] = pill;
         }
 
-        TextView engineEyebrow = Ui.text(this, "ENGINE", 10.5f, Ui.MUTED, true);
-        engineEyebrow.setLetterSpacing(0.16f);
+        TextView engineEyebrow = sectionEyebrow("03 · ENGINE");
         LinearLayout.LayoutParams engineEyebrowLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         engineEyebrowLp.topMargin = Ui.dp(this, 20);
@@ -312,7 +317,7 @@ public class MainActivity extends Activity {
         engineRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams engineRowLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        engineRowLp.topMargin = Ui.dp(this, 8);
+        engineRowLp.topMargin = Ui.dp(this, 9);
         engineCard.addView(engineRow, engineRowLp);
         engineServer = enginePill("Server");
         engineLocal = enginePill("On-device");
@@ -330,23 +335,22 @@ public class MainActivity extends Activity {
         engineRow.addView(engineServer, half);
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        half2.leftMargin = Ui.dp(this, 7);
+        half2.leftMargin = Ui.dp(this, 8);
         engineRow.addView(engineLocal, half2);
 
-        localModelLabel = Ui.text(this, "", 10.5f, Ui.MUTED, false);
+        localModelLabel = Ui.text(this, "", 11f, Ui.MUTED, false);
         localModelLabel.setLineSpacing(Ui.dp(this, 2), 1.06f);
         LinearLayout.LayoutParams localModelLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        localModelLp.topMargin = Ui.dp(this, 8);
+        localModelLp.topMargin = Ui.dp(this, 9);
         engineCard.addView(localModelLabel, localModelLp);
 
-        localButton = Ui.text(this, "Manage on-device models  →", 12.5f, Ui.TERRACOTTA, true);
-        localButton.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 1));
+        localButton = Ui.text(this, "Manage on-device models  →", 12.5f, Ui.CORAL, true);
+        localButton.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 2));
         localButton.setOnClickListener(v -> openModels());
         engineCard.addView(localButton);
 
-        TextView serverEyebrow = Ui.text(this, "SERVER", 10.5f, Ui.MUTED, true);
-        serverEyebrow.setLetterSpacing(0.16f);
+        serverEyebrow = sectionEyebrow("04 · SERVER");
         LinearLayout.LayoutParams serverLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         serverLp.topMargin = Ui.dp(this, 20);
@@ -430,30 +434,34 @@ public class MainActivity extends Activity {
 
         startButton = new TextView(this);
         startButton.setText("Start floating bubble");
-        startButton.setTextSize(15.5f);
-        startButton.setTextColor(Ui.PAPER);
-        startButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        startButton.setTextSize(15f);
+        startButton.setTextColor(Ui.SURFACE_CREAM);
+        startButton.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         startButton.setGravity(Gravity.CENTER);
-        startButton.setBackground(Ui.rounded(Ui.INK, 28, this));
-        startButton.setCompoundDrawablePadding(Ui.dp(this, 8));
-        Drawable spark = getDrawable(R.drawable.ic_sparkle);
-        spark.setTint(Ui.PAPER);
-        spark.setBounds(0, 0, Ui.dp(this, 16), Ui.dp(this, 16));
-        startButton.setCompoundDrawables(spark, null, null, null);
+        startButton.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 2));
+        startButton.setBackground(Ui.tactileButton(Ui.PINE, Ui.PINE_DEEP,
+                Ui.alpha(Ui.PINE, 95), 15f, this));
+        startButton.setCompoundDrawablePadding(Ui.dp(this, 9));
+        Drawable spark = getDrawable(R.drawable.ic_scribe_mark);
+        if (spark != null) {
+            spark.setTint(Ui.MARIGOLD);
+            spark.setBounds(0, 0, Ui.dp(this, 18), Ui.dp(this, 18));
+            startButton.setCompoundDrawables(spark, null, null, null);
+        }
         startButton.setOnClickListener(v -> {
             startWhenReady = true;
             Ui.haptic(v);
             attemptStart();
         });
-        Ui.touchAnimation(startButton);
+        Ui.tactilePress(startButton);
         LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 58));
-        startLp.topMargin = Ui.dp(this, 18);
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 56));
+        startLp.topMargin = Ui.dp(this, 20);
         body.addView(startButton, startLp);
 
         hideButton = Ui.text(this, "Hide floating bubble", 12.5f, Ui.MUTED, true);
         hideButton.setGravity(Gravity.CENTER);
-        hideButton.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 14));
+        hideButton.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 12));
         hideButton.setOnClickListener(v -> {
             startService(new Intent(this, BubbleService.class)
                     .setAction(BubbleService.ACTION_HIDE));
@@ -461,7 +469,7 @@ public class MainActivity extends Activity {
         });
         body.addView(hideButton);
 
-        noteLabel = Ui.text(this, "", 11, Ui.MUTED, false);
+        noteLabel = Ui.mono(this, "", 10.5f, Ui.MUTED, false);
         noteLabel.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -478,11 +486,17 @@ public class MainActivity extends Activity {
         privacyLp.topMargin = Ui.dp(this, 10);
         body.addView(privacy, privacyLp);
 
-        TextView github = Ui.text(this, "View source on GitHub", 11.5f, Ui.TERRACOTTA, true);
+        TextView github = Ui.text(this, "View source on GitHub", 11.5f, Ui.CORAL, true);
         github.setGravity(Gravity.CENTER);
         github.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 4));
         github.setOnClickListener(v -> openGitHub());
         body.addView(github);
+    }
+
+    private TextView sectionEyebrow(String label) {
+        TextView v = Ui.mono(this, label, 10.5f, Ui.MUTED, true);
+        v.setLetterSpacing(0.12f);
+        return v;
     }
 
     private LinearLayout brand() {
@@ -491,12 +505,12 @@ public class MainActivity extends Activity {
         brand.setGravity(Gravity.CENTER_VERTICAL);
 
         FrameLayout mark = new FrameLayout(this);
-        mark.setBackground(shapeCircle(Ui.rounded(Ui.PENCIL, 23, this)));
+        mark.setBackground(shapeCircle(Ui.outline(Ui.MARIGOLD, Ui.LINE_SOFT, 1.25f, 24, this)));
         ImageView markIcon = new ImageView(this);
         markIcon.setImageResource(R.drawable.ic_scribe_mark);
-        markIcon.setColorFilter(Ui.TERRACOTTA);
+        markIcon.setColorFilter(Ui.PINE);
         mark.addView(markIcon, new FrameLayout.LayoutParams(
-                Ui.dp(this, 24), Ui.dp(this, 24), Gravity.CENTER));
+                Ui.dp(this, 23), Ui.dp(this, 23), Gravity.CENTER));
         brand.addView(mark, new LinearLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
 
         LinearLayout words = new LinearLayout(this);
@@ -506,12 +520,19 @@ public class MainActivity extends Activity {
         wordsLp.leftMargin = Ui.dp(this, 13);
         brand.addView(words, wordsLp);
 
-        TextView title = Ui.text(this, "Scribe", 31, Ui.TEXT, false);
-        title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        title.setLetterSpacing(-0.01f);
+        TextView title = Ui.text(this, "Scribe", 29, Ui.PINE, true);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setLetterSpacing(-0.02f);
         words.addView(title);
-        TextView tagline = Ui.text(this, "A thought, captured.", 13, Ui.MUTED, false);
+        TextView tagline = Ui.text(this, "Pocket voice notebook", 12.5f, Ui.MUTED, false);
         words.addView(tagline);
+
+        readyStamp = Ui.mono(this, "SETUP", 10f, Ui.PINE, true);
+        readyStamp.setPadding(Ui.dp(this, 9), Ui.dp(this, 5), Ui.dp(this, 9), Ui.dp(this, 5));
+        readyStamp.setBackground(Ui.outline(Ui.MARIGOLD_WASH, Ui.alpha(Ui.OCHRE, 105),
+                1f, 7f, this));
+        readyStamp.setRotation(2f);
+        brand.addView(readyStamp);
 
         return brand;
     }
@@ -520,15 +541,15 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
+        row.setPadding(Ui.dp(this, 3), Ui.dp(this, 9), Ui.dp(this, 3), Ui.dp(this, 9));
 
         FrameLayout badge = new FrameLayout(this);
-        badge.setBackground(shapeCircle(Ui.rounded(Ui.SURFACE_ALT, 18, this)));
+        badge.setBackground(Ui.outline(Ui.SURFACE_ALT, Ui.LINE_FAINT, 1f, 10f, this));
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
-        icon.setColorFilter(Ui.MUTED);
+        icon.setColorFilter(Ui.INK_SOFT);
         badge.addView(icon, new FrameLayout.LayoutParams(
-                Ui.dp(this, 18), Ui.dp(this, 18), Gravity.CENTER));
+                Ui.dp(this, 17), Ui.dp(this, 17), Gravity.CENTER));
         row.addView(badge, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
 
         LinearLayout text = new LinearLayout(this);
@@ -537,12 +558,12 @@ public class MainActivity extends Activity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         textLp.leftMargin = Ui.dp(this, 11);
         row.addView(text, textLp);
-        text.addView(Ui.text(this, title, 14, Ui.TEXT, true));
+        text.addView(Ui.text(this, title, 14, Ui.PINE, true));
         TextView sub = Ui.text(this, subtitle, 11.5f, Ui.MUTED, false);
         text.addView(sub);
 
-        TextView status = Ui.text(this, "", 11, Ui.MUTED, true);
-        status.setPadding(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
+        TextView status = Ui.mono(this, "", 10f, Ui.MUTED, true);
+        status.setPadding(Ui.dp(this, 9), Ui.dp(this, 5), Ui.dp(this, 9), Ui.dp(this, 5));
         row.addView(status);
 
         if (which == 0) {
@@ -566,7 +587,6 @@ public class MainActivity extends Activity {
             });
         }
         Ui.touchAnimation(row);
-        // The row is added to the card below; return a wrapper containing it.
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.addView(row, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -576,16 +596,16 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 13), Ui.dp(this, 10),
-                Ui.dp(this, 13), Ui.dp(this, 10));
-        card.setBackground(Ui.outline(Ui.SURFACE, 0x332E2B27, 24, this));
+        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12),
+                Ui.dp(this, 15), Ui.dp(this, 14));
+        card.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_MUTED, 15f, this));
         return card;
     }
 
     private LinearLayout.LayoutParams cardLp() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 9);
+        lp.topMargin = Ui.dp(this, 8);
         return lp;
     }
 
@@ -596,7 +616,7 @@ public class MainActivity extends Activity {
 
     private View divider() {
         View v = new View(this);
-        v.setBackgroundColor(0x1A2E2B27);
+        v.setBackgroundColor(Ui.LINE_FAINT);
         return v;
     }
 
@@ -611,11 +631,11 @@ public class MainActivity extends Activity {
         EditText edit = new EditText(this);
         edit.setSingleLine(true);
         edit.setTextSize(13.5f);
-        edit.setTextColor(Ui.TEXT);
+        edit.setTextColor(Ui.PINE);
         edit.setHintTextColor(Ui.MUTED);
         edit.setPadding(Ui.dp(this, 13), Ui.dp(this, 11),
                 Ui.dp(this, 13), Ui.dp(this, 11));
-        edit.setBackground(Ui.outline(0xFFFFFDF7, 0x332E2B27, 14, this));
+        edit.setBackground(Ui.outline(Ui.PAPER, Ui.LINE_MUTED, 1f, 11f, this));
         edit.setInputType(password
                 ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
                 : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -671,10 +691,10 @@ public class MainActivity extends Activity {
     }
 
     private TextView enginePill(String text) {
-        TextView pill = Ui.text(this, text, 12, Ui.INK, true);
+        TextView pill = Ui.text(this, text, 12, Ui.PINE, true);
         pill.setGravity(Gravity.CENTER);
         pill.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
-        pill.setBackground(Ui.rounded(Ui.SURFACE_ALT, 18, this));
+        pill.setBackground(Ui.outline(Ui.PAPER, Ui.LINE_MUTED, 1f, 11f, this));
         Ui.touchAnimation(pill);
         return pill;
     }
@@ -689,6 +709,7 @@ public class MainActivity extends Activity {
         styleEnginePill(engineServer, !local);
         styleEnginePill(engineLocal, local);
         serverCard.setVisibility(local ? View.GONE : View.VISIBLE);
+        if (serverEyebrow != null) serverEyebrow.setVisibility(local ? View.GONE : View.VISIBLE);
         localButton.setVisibility(local ? View.VISIBLE : View.GONE);
         if (local) {
             LocalModels.Spec spec = LocalModels.selected(this);
@@ -702,16 +723,19 @@ public class MainActivity extends Activity {
     }
 
     private void styleEnginePill(TextView pill, boolean selected) {
-        pill.setTextColor(selected ? Ui.PAPER : Ui.INK);
-        pill.setBackground(Ui.rounded(selected ? Ui.INK : Ui.SURFACE_ALT, 18, this));
+        pill.setTextColor(selected ? Ui.PINE : Ui.INK_SOFT);
+        pill.setTypeface(Typeface.create(selected ? "sans-serif" : "sans-serif-medium",
+                selected ? Typeface.BOLD : Typeface.NORMAL));
+        pill.setBackground(selected
+                ? Ui.outline(Ui.MARIGOLD, Ui.LINE_SOFT, 1f, 11f, this)
+                : Ui.outline(Ui.PAPER, Ui.LINE_MUTED, 1f, 11f, this));
     }
 
     private void updateNoticesPill() {
         if (noticesPill == null) return;
         boolean on = prefs.getBoolean("notices", true);
         noticesPill.setText(on ? "On" : "Off");
-        noticesPill.setTextColor(on ? Ui.PAPER : Ui.INK);
-        noticesPill.setBackground(Ui.rounded(on ? Ui.INK : Ui.SURFACE_ALT, 18, this));
+        styleEnginePill(noticesPill, on);
     }
 
     private void attemptStart() {
@@ -814,9 +838,17 @@ public class MainActivity extends Activity {
                 == PackageManager.PERMISSION_GRANTED;
         boolean overlay = Settings.canDrawOverlays(this);
         String folder = prefs.getString("folder", "");
-        setPill(micStatus, mic ? "Ready" : "Allow", mic);
-        setPill(bubbleStatus, overlay ? "On" : "Allow", overlay);
-        setPill(folderStatus, folder.isEmpty() ? "Choose" : "Set", !folder.isEmpty());
+        setPill(micStatus, mic ? "READY" : "ALLOW", mic);
+        setPill(bubbleStatus, overlay ? "ON" : "ALLOW", overlay);
+        setPill(folderStatus, folder.isEmpty() ? "CHOOSE" : "SET", !folder.isEmpty());
+        if (readyStamp != null) {
+            boolean ready = isReady();
+            readyStamp.setText(ready ? "READY" : "SETUP");
+            readyStamp.setTextColor(ready ? Ui.SAGE : Ui.PINE);
+            readyStamp.setBackground(ready
+                    ? Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 105), 1f, 7f, this)
+                    : Ui.outline(Ui.MARIGOLD_WASH, Ui.alpha(Ui.OCHRE, 105), 1f, 7f, this));
+        }
         if (folderSubtitle != null) {
             folderSubtitle.setText(folder.isEmpty()
                     ? "Where your note file lives"
@@ -825,7 +857,7 @@ public class MainActivity extends Activity {
         boolean running = BubbleService.isRunning();
         startButton.setText(running ? "Save and return to bubble" : "Start floating bubble");
         hideButton.setVisibility(running ? View.VISIBLE : View.GONE);
-        noteLabel.setText("Today’s note · " + DailyNotes.fileName());
+        noteLabel.setText("TODAY · " + DailyNotes.fileName());
         updateEngineUi();
         updatePausePills();
     }
@@ -836,20 +868,21 @@ public class MainActivity extends Activity {
             TextView pill = pausePills[i];
             if (pill == null) continue;
             boolean on = PAUSE_VALUES[i] == selected;
-            pill.setTextColor(on ? Ui.PAPER : Ui.INK_SOFT);
+            pill.setTextColor(on ? Ui.PINE : Ui.INK_SOFT);
             pill.setBackground(on
-                    ? Ui.rounded(Ui.INK, 14, this)
-                    : Ui.rounded(Ui.SURFACE_ALT, 14, this));
-            pill.setTypeface(Typeface.create(on ? "sans-serif-medium" : "sans-serif",
-                    Typeface.NORMAL));
+                    ? Ui.outline(Ui.MARIGOLD, Ui.LINE_SOFT, 1f, 10f, this)
+                    : Ui.outline(Ui.PAPER, Ui.LINE_MUTED, 1f, 10f, this));
+            pill.setTypeface(Typeface.create(on ? "sans-serif" : "sans-serif-medium",
+                    on ? Typeface.BOLD : Typeface.NORMAL));
         }
     }
 
     private void setPill(TextView view, String text, boolean ok) {
         view.setText(text);
-        view.setTextColor(ok ? Ui.MINT : Ui.PEACH);
-        view.setBackground(Ui.rounded(ok ? Ui.alpha(Ui.MINT, 26) : Ui.alpha(Ui.PEACH, 26),
-                10, this));
+        view.setTextColor(ok ? Ui.SAGE : Ui.OCHRE);
+        view.setBackground(ok
+                ? Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 95), 1f, 7f, this)
+                : Ui.outline(Ui.MARIGOLD_WASH, Ui.alpha(Ui.OCHRE, 95), 1f, 7f, this));
     }
 
     private void ensureSetupUi() {

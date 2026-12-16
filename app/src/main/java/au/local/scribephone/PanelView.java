@@ -2,13 +2,22 @@ package au.local.scribephone;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,7 +30,11 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** The expanded floating chat card. */
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+/** Expanded floating dictation slip styled as a perforated Risograph memo card. */
 final class PanelView extends LinearLayout {
     interface Listener {
         void onRecordToggle();
@@ -35,8 +48,12 @@ final class PanelView extends LinearLayout {
         void onClose();
     }
 
+    private static final DateTimeFormatter STAMP_DATE =
+            DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH);
+
     private final Context context;
     private final Listener listener;
+    private final TextView dateStamp;
     private final TextView subtitle;
     private final TextView intro;
     private final TextView draftView;
@@ -59,6 +76,17 @@ final class PanelView extends LinearLayout {
     private final WaveformView wave;
     private final ScrollView scroll;
 
+    // Perforated memo card canvas paints
+    private final Paint cardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cardShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cardBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tearLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path cardPath = new Path();
+    private final Path shadowPath = new Path();
+    private final Path tearPath = new Path();
+    private final RectF arcRect = new RectF();
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hideSaved;
     private final Runnable hideNotice;
@@ -75,23 +103,45 @@ final class PanelView extends LinearLayout {
         this.context = context;
         this.listener = listener;
         setOrientation(VERTICAL);
-        setPadding(Ui.dp(context, 18), Ui.dp(context, 15),
-                Ui.dp(context, 18), Ui.dp(context, 16));
-        setBackground(Ui.outline(Ui.SURFACE, 0x332E2B27, 28, context));
-        setElevation(Ui.dp(context, 18));
+        setWillNotDraw(false);
+        setBackground(null);
+        setClipChildren(false);
+        setClipToPadding(false);
 
-        View accent = new View(context);
-        accent.setBackground(Ui.rounded(Ui.TERRACOTTA, 2, context));
-        addView(accent, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(context, 3)));
+        // Extra bottom padding clears the scalloped tear-off teeth + subtle shadow lip
+        setPadding(Ui.dp(context, 17), Ui.dp(context, 13),
+                Ui.dp(context, 20), Ui.dp(context, 25));
 
+        cardFill.setStyle(Paint.Style.FILL);
+        cardFill.setColor(Ui.SURFACE);
+
+        cardShadow.setStyle(Paint.Style.FILL);
+        cardShadow.setColor(Ui.SHADOW_INK);
+
+        cardBorder.setStyle(Paint.Style.STROKE);
+        cardBorder.setColor(Ui.LINE_SOFT);
+        cardBorder.setStrokeWidth(Ui.dpf(context, 1.25f));
+        cardBorder.setStrokeJoin(Paint.Join.ROUND);
+
+        grainPaint.setStyle(Paint.Style.FILL);
+        grainPaint.setColor(Ui.alpha(Ui.PINE, 13));
+
+        tearLinePaint.setStyle(Paint.Style.STROKE);
+        tearLinePaint.setColor(Ui.LINE_MUTED);
+        tearLinePaint.setStrokeWidth(Ui.dpf(context, 1f));
+        tearLinePaint.setPathEffect(new DashPathEffect(
+                new float[]{Ui.dpf(context, 4f), Ui.dpf(context, 4f)}, 0f));
+
+        // Subtle muted swipe grip
         View grip = new View(context);
-        grip.setBackground(Ui.rounded(Ui.alpha(Ui.INK, 55), 2, context));
-        LayoutParams gripLp = new LayoutParams(Ui.dp(context, 42), Ui.dp(context, 4));
+        grip.setBackground(Ui.rounded(Ui.LINE_MUTED, 2, context));
+        LayoutParams gripLp = new LayoutParams(Ui.dp(context, 38), Ui.dp(context, 3.5f));
         gripLp.gravity = Gravity.CENTER_HORIZONTAL;
-        gripLp.topMargin = Ui.dp(context, 8);
+        gripLp.topMargin = Ui.dp(context, 1);
         addView(grip, gripLp);
         swipeToMinimize(grip);
 
+        // Header: stamped marigold medallion + Scribe wordmark + date stamp + compact icon keys
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -100,56 +150,81 @@ final class PanelView extends LinearLayout {
         addView(header, headerLp);
 
         FrameLayout avatar = new FrameLayout(context);
-        avatar.setBackground(shapeCircle(Ui.rounded(Ui.PENCIL, 19, context)));
+        avatar.setBackground(shapeCircle(Ui.outline(Ui.MARIGOLD, Ui.LINE_SOFT, 1.2f, 18, context)));
         ImageView markIcon = new ImageView(context);
         markIcon.setImageResource(R.drawable.ic_scribe_mark);
-        markIcon.setColorFilter(Ui.TERRACOTTA);
-        FrameLayout.LayoutParams markLp = new FrameLayout.LayoutParams(
-                Ui.dp(context, 19), Ui.dp(context, 19), Gravity.CENTER);
-        avatar.addView(markIcon, markLp);
-        header.addView(avatar, new LayoutParams(Ui.dp(context, 38), Ui.dp(context, 38)));
+        markIcon.setColorFilter(Ui.PINE);
+        avatar.addView(markIcon, new FrameLayout.LayoutParams(
+                Ui.dp(context, 18), Ui.dp(context, 18), Gravity.CENTER));
+        header.addView(avatar, new LayoutParams(Ui.dp(context, 36), Ui.dp(context, 36)));
 
         LinearLayout titleCol = new LinearLayout(context);
         titleCol.setOrientation(VERTICAL);
         LayoutParams titleLp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.leftMargin = Ui.dp(context, 10);
+        titleLp.leftMargin = Ui.dp(context, 9);
         header.addView(titleCol, titleLp);
-        TextView title = Ui.text(context, "Scribe", 17, Ui.TEXT, true);
-        title.setLetterSpacing(0.015f);
-        titleCol.addView(title);
+
+        LinearLayout nameRow = new LinearLayout(context);
+        nameRow.setOrientation(HORIZONTAL);
+        nameRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleCol.addView(nameRow);
+
+        TextView title = Ui.text(context, "Scribe", 16.5f, Ui.PINE, true);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setLetterSpacing(-0.01f);
+        title.setSingleLine(true);
+        nameRow.addView(title);
+
+        dateStamp = Ui.mono(context, todayStamp(), 9f, Ui.SURFACE_CREAM, true);
+        dateStamp.setSingleLine(true);
+        dateStamp.setPadding(Ui.dp(context, 5), Ui.dp(context, 2),
+                Ui.dp(context, 5), Ui.dp(context, 2));
+        dateStamp.setBackground(Ui.rounded(Ui.PINE, 4, context));
+        LayoutParams stampLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        stampLp.leftMargin = Ui.dp(context, 6);
+        nameRow.addView(dateStamp, stampLp);
+
         subtitle = Ui.text(context, "Ready", 11.5f, Ui.MUTED, false);
+        subtitle.setSingleLine(true);
         titleCol.addView(subtitle);
 
-        ImageButton settings = Ui.icon(context, R.drawable.ic_settings, Ui.INK_SOFT, 42f,
+        ImageButton settings = Ui.icon(context, R.drawable.ic_settings, Ui.INK_SOFT, 38f,
                 "Settings");
         settings.setOnClickListener(v -> listener.onSettings());
-        header.addView(settings);
-        ImageButton minimize = Ui.icon(context, R.drawable.ic_minimize, Ui.INK, 48f,
+        LayoutParams iconLp1 = new LayoutParams(Ui.dp(context, 38), Ui.dp(context, 38));
+        iconLp1.leftMargin = Ui.dp(context, 4);
+        header.addView(settings, iconLp1);
+
+        ImageButton minimize = Ui.icon(context, R.drawable.ic_minimize, Ui.PINE, 40f,
                 "Minimize card");
         minimize.setOnClickListener(v -> listener.onClose());
-        header.addView(minimize);
-        ImageButton close = Ui.icon(context, R.drawable.ic_close, Ui.INK, 48f,
+        LayoutParams iconLp2 = new LayoutParams(Ui.dp(context, 40), Ui.dp(context, 40));
+        iconLp2.leftMargin = Ui.dp(context, 4);
+        header.addView(minimize, iconLp2);
+
+        ImageButton close = Ui.icon(context, R.drawable.ic_close, Ui.PINE, 40f,
                 "Close Scribe");
         close.setOnClickListener(v -> listener.onHide());
-        header.addView(close);
+        LayoutParams iconLp3 = new LayoutParams(Ui.dp(context, 40), Ui.dp(context, 40));
+        iconLp3.leftMargin = Ui.dp(context, 4);
+        header.addView(close, iconLp3);
 
         swipeToMinimize(avatar);
         swipeToMinimize(titleCol);
 
-        View divider = new View(context);
-        divider.setBackgroundColor(0x1A2E2B27);
-        LayoutParams dividerLp = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(context, 1));
-        dividerLp.topMargin = Ui.dp(context, 12);
+        View divider = Ui.dashedRule(context);
+        LayoutParams dividerLp = new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(context, 2));
+        dividerLp.topMargin = Ui.dp(context, 11);
         addView(divider, dividerLp);
 
         scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setClipToPadding(false);
-        scroll.setPadding(0, Ui.dp(context, 8), 0, Ui.dp(context, 4));
+        scroll.setPadding(0, Ui.dp(context, 10), 0, Ui.dp(context, 4));
         int availableHeight = Ui.screenHeight(context) - Ui.statusBar(context)
                 - Ui.navigationBar(context);
-        int scrollHeight = Math.max(Ui.dp(context, 100),
-                Math.min(Ui.dp(context, 208), availableHeight - Ui.dp(context, 260)));
+        int scrollHeight = Math.max(Ui.dp(context, 104),
+                Math.min(Ui.dp(context, 214), availableHeight - Ui.dp(context, 276)));
         LayoutParams scrollLp = new LayoutParams(LayoutParams.MATCH_PARENT, scrollHeight);
         addView(scroll, scrollLp);
 
@@ -179,93 +254,102 @@ final class PanelView extends LinearLayout {
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
 
         intro = Ui.text(context,
-                "Tap the mic and speak. Pause while you think — I’ll stitch your pauses into one draft, then add it to today’s note.",
-                13, Ui.MUTED, false);
-        intro.setLineSpacing(Ui.dp(context, 3), 1.1f);
+                "Tap the coral key and speak. Pause while you think — Scribe stitches your pauses onto this slip, ready to file into today’s note.",
+                13, Ui.INK_SOFT, false);
+        intro.setPadding(Ui.dp(context, 14), Ui.dp(context, 13),
+                Ui.dp(context, 14), Ui.dp(context, 13));
+        intro.setBackground(Ui.ruledPaper(context, 13f, 24f, 34f));
+        intro.setLineSpacing(Ui.dp(context, 4), 1.08f);
         chat.addView(intro);
 
-        draftView = Ui.text(context, "", 16, Ui.TEXT, false);
+        draftView = Ui.text(context, "", 15.5f, Ui.PINE, false);
         draftView.setTextIsSelectable(false);
-        draftView.setPadding(Ui.dp(context, 15), Ui.dp(context, 13),
-                Ui.dp(context, 15), Ui.dp(context, 13));
-        draftView.setBackground(Ui.outline(0xFFFFFDF7, 0x332E2B27, 20, context));
-        draftView.setLineSpacing(Ui.dp(context, 4), 1.08f);
-        LayoutParams draftLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        draftLp.topMargin = Ui.dp(context, 10);
+        draftView.setPadding(Ui.dp(context, 15), Ui.dp(context, 12),
+                Ui.dp(context, 15), Ui.dp(context, 14));
+        draftView.setBackground(Ui.ruledPaper(context, 13f, 25f, 35f));
+        draftView.setLineSpacing(Ui.dp(context, 5), 1.06f);
         draftView.setVisibility(GONE);
-        chat.addView(draftView, draftLp);
+        chat.addView(draftView, new LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        answerText = Ui.text(context, "", 13, Ui.TEXT, false);
+        answerText = Ui.text(context, "", 13, Ui.PINE, false);
         answerText.setTextIsSelectable(true);
-        answerText.setPadding(Ui.dp(context, 13), Ui.dp(context, 11),
+        answerText.setPadding(Ui.dp(context, 13), Ui.dp(context, 10),
                 Ui.dp(context, 13), Ui.dp(context, 11));
-        answerText.setBackground(Ui.outline(Ui.SURFACE_ALT, 0x332E2B27, 16, context));
+        answerText.setBackground(Ui.outline(Ui.MARIGOLD_WASH, Ui.alpha(Ui.OCHRE, 92),
+                1f, 12f, context));
         answerText.setLineSpacing(Ui.dp(context, 3), 1.08f);
         answerText.setVisibility(GONE);
         LayoutParams answerLp = new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
-        answerLp.topMargin = Ui.dp(context, 10);
+        answerLp.topMargin = Ui.dp(context, 9);
         chat.addView(answerText, answerLp);
 
-        LinearLayout statusRow = new LinearLayout(context);
-        statusRow.setOrientation(HORIZONTAL);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        statusRow.setPadding(Ui.dp(context, 10), Ui.dp(context, 7),
-                Ui.dp(context, 10), Ui.dp(context, 7));
-        statusRow.setBackground(Ui.rounded(Ui.SURFACE_ALT, 16, context));
-        LayoutParams statusLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        statusLp.topMargin = Ui.dp(context, 10);
-        chat.addView(statusRow, statusLp);
-
-        wave = new WaveformView(context);
-        statusRow.addView(wave, new LayoutParams(Ui.dp(context, 74), Ui.dp(context, 24)));
-        statusText = Ui.text(context, "Ready", 12, Ui.MUTED, false);
-        statusText.setMaxLines(2);
-        LayoutParams statusTextLp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        statusTextLp.leftMargin = Ui.dp(context, 8);
-        statusRow.addView(statusText, statusTextLp);
-        retry = Ui.text(context, "Retry", 12, Ui.MINT, true);
-        retry.setPadding(Ui.dp(context, 8), Ui.dp(context, 4),
-                Ui.dp(context, 4), Ui.dp(context, 4));
-        retry.setVisibility(GONE);
-        retry.setOnClickListener(v -> listener.onRetry());
-        statusRow.addView(retry);
-
-        noticeText = Ui.text(context, "", 12, Ui.TERRACOTTA, true);
-        noticeText.setPadding(Ui.dp(context, 10), Ui.dp(context, 8),
-                Ui.dp(context, 10), Ui.dp(context, 8));
-        noticeText.setBackground(Ui.rounded(Ui.alpha(Ui.TERRACOTTA, 26), 12, context));
+        noticeText = Ui.text(context, "", 12, Ui.PINE, true);
+        noticeText.setPadding(Ui.dp(context, 11), Ui.dp(context, 8),
+                Ui.dp(context, 11), Ui.dp(context, 8));
+        noticeText.setBackground(Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 100),
+                1f, 10f, context));
+        noticeText.setRotation(-0.5f);
         noticeText.setVisibility(GONE);
         hideNotice = () -> noticeText.setVisibility(GONE);
         LayoutParams noticeLp = new LayoutParams(LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
-        noticeLp.topMargin = Ui.dp(context, 8);
+        noticeLp.topMargin = Ui.dp(context, 9);
         chat.addView(noticeText, noticeLp);
 
         errorText = Ui.text(context, "", 12, Ui.DANGER, false);
-        errorText.setPadding(Ui.dp(context, 10), Ui.dp(context, 8),
-                Ui.dp(context, 10), Ui.dp(context, 8));
-        errorText.setBackground(Ui.rounded(Ui.alpha(Ui.DANGER, 30), 12, context));
+        errorText.setPadding(Ui.dp(context, 11), Ui.dp(context, 8),
+                Ui.dp(context, 11), Ui.dp(context, 8));
+        errorText.setBackground(Ui.outline(Ui.CORAL_WASH, Ui.alpha(Ui.CORAL, 95),
+                1f, 10f, context));
         errorText.setVisibility(GONE);
         LayoutParams errorLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         errorLp.topMargin = Ui.dp(context, 8);
         chat.addView(errorText, errorLp);
 
-        savedText = Ui.text(context, "", 12, Ui.MINT, true);
-        savedText.setPadding(Ui.dp(context, 10), Ui.dp(context, 8),
-                Ui.dp(context, 10), Ui.dp(context, 8));
-        savedText.setBackground(Ui.rounded(Ui.alpha(Ui.MINT, 28), 12, context));
+        savedText = Ui.text(context, "", 12, Ui.SAGE, true);
+        savedText.setPadding(Ui.dp(context, 11), Ui.dp(context, 8),
+                Ui.dp(context, 11), Ui.dp(context, 8));
+        savedText.setBackground(Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 90),
+                1f, 10f, context));
         savedText.setVisibility(GONE);
         hideSaved = () -> savedText.setVisibility(GONE);
         LayoutParams savedLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         savedLp.topMargin = Ui.dp(context, 8);
         chat.addView(savedText, savedLp);
 
-        fileLabel = Ui.text(context, "", 11, Ui.MUTED, false);
+        // Live riso waveform + status row
+        LinearLayout statusRow = new LinearLayout(context);
+        statusRow.setOrientation(HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        statusRow.setPadding(Ui.dp(context, 10), Ui.dp(context, 7),
+                Ui.dp(context, 10), Ui.dp(context, 7));
+        statusRow.setBackground(Ui.outline(Ui.SURFACE_ALT, Ui.LINE_FAINT, 1f, 11f, context));
+        LayoutParams statusLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        statusLp.topMargin = Ui.dp(context, 10);
+        chat.addView(statusRow, statusLp);
+
+        wave = new WaveformView(context);
+        statusRow.addView(wave, new LayoutParams(Ui.dp(context, 64), Ui.dp(context, 22)));
+        statusText = Ui.mono(context, "READY", 10.5f, Ui.INK_SOFT, false);
+        statusText.setMaxLines(2);
+        LayoutParams statusTextLp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        statusTextLp.leftMargin = Ui.dp(context, 9);
+        statusRow.addView(statusText, statusTextLp);
+        retry = Ui.mono(context, "RETRY", 10.5f, Ui.SAGE, true);
+        retry.setPadding(Ui.dp(context, 8), Ui.dp(context, 4),
+                Ui.dp(context, 4), Ui.dp(context, 4));
+        retry.setVisibility(GONE);
+        retry.setOnClickListener(v -> listener.onRetry());
+        statusRow.addView(retry);
+
+        fileLabel = Ui.mono(context, "", 10f, Ui.MUTED, false);
         LayoutParams fileLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        fileLp.topMargin = Ui.dp(context, 10);
+        fileLp.topMargin = Ui.dp(context, 9);
         addView(fileLabel, fileLp);
 
+        // Primary tactile deck: Coral REC key + Marigold Commit key
         LinearLayout primary = new LinearLayout(context);
         primary.setOrientation(HORIZONTAL);
         primary.setGravity(Gravity.CENTER_VERTICAL);
@@ -275,26 +359,27 @@ final class PanelView extends LinearLayout {
 
         recordBtn = new ImageButton(context);
         recordBtn.setImageResource(R.drawable.ic_mic);
-        recordBtn.setColorFilter(Ui.PAPER);
+        recordBtn.setColorFilter(Ui.SURFACE_CREAM);
         recordBtn.setScaleType(ImageView.ScaleType.FIT_CENTER);
         recordBtn.setAdjustViewBounds(false);
-        recordBtn.setPadding(Ui.dp(context, 18), Ui.dp(context, 18),
-                Ui.dp(context, 18), Ui.dp(context, 18));
-        recordBtn.setBackground(Ui.rounded(Ui.INK, 30, context));
+        recordBtn.setPadding(Ui.dp(context, 15), Ui.dp(context, 14),
+                Ui.dp(context, 15), Ui.dp(context, 16));
+        recordBtn.setBackground(Ui.tactileButton(Ui.CORAL, Ui.CORAL_DEEP,
+                Ui.alpha(Ui.PINE, 65), 14f, context));
         recordBtn.setContentDescription("Start dictation");
-        Ui.touchAnimation(recordBtn);
+        Ui.tactilePress(recordBtn);
         recordBtn.setOnClickListener(v -> listener.onRecordToggle());
-        primary.addView(recordBtn, new LayoutParams(Ui.dp(context, 60), Ui.dp(context, 60)));
+        primary.addView(recordBtn, new LayoutParams(Ui.dp(context, 58), Ui.dp(context, 52)));
 
         commitBtn = new TextView(context);
         commitBtn.setText("Add to today’s note");
         commitBtn.setTextSize(13.5f);
-        commitBtn.setTextColor(Ui.INK);
-        commitBtn.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
-                android.graphics.Typeface.NORMAL));
+        commitBtn.setTextColor(Ui.PINE);
+        commitBtn.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         commitBtn.setGravity(Gravity.CENTER);
-        commitBtn.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), 0);
-        commitBtn.setBackground(Ui.rounded(Ui.PENCIL, 26, context));
+        commitBtn.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 12), Ui.dp(context, 2));
+        commitBtn.setBackground(Ui.tactileButton(Ui.MARIGOLD, Ui.MARIGOLD_DEEP,
+                Ui.alpha(Ui.PINE, 65), 14f, context));
         commitBtn.setOnClickListener(v -> {
             if (commitBtn.getTag() != null && Boolean.TRUE.equals(commitBtn.getTag())) {
                 listener.onSettings();
@@ -302,11 +387,12 @@ final class PanelView extends LinearLayout {
                 listener.onCommit();
             }
         });
-        Ui.touchAnimation(commitBtn);
+        Ui.tactilePress(commitBtn);
         LayoutParams commitLp = new LayoutParams(0, Ui.dp(context, 52), 1f);
-        commitLp.leftMargin = Ui.dp(context, 12);
+        commitLp.leftMargin = Ui.dp(context, 10);
         primary.addView(commitBtn, commitLp);
 
+        // Secondary chips: Edit / Copy / Clear with muted thin hairlines
         LinearLayout secondary = new LinearLayout(context);
         secondary.setOrientation(HORIZONTAL);
         secondary.setGravity(Gravity.CENTER_VERTICAL);
@@ -314,24 +400,28 @@ final class PanelView extends LinearLayout {
         secondaryLp.topMargin = Ui.dp(context, 8);
         addView(secondary, secondaryLp);
 
-        editBtn = pill("Edit", R.drawable.ic_edit, Ui.MUTED, v -> listener.onEdit());
-        copyBtn = pill("Copy", R.drawable.ic_copy, Ui.MUTED, v -> listener.onCopy());
-        clearBtn = pill("Clear", R.drawable.ic_trash, Ui.MUTED, v -> toggleClearConfirm());
-        secondary.addView(editBtn, pillLp(6));
-        secondary.addView(copyBtn, pillLp(6));
-        secondary.addView(clearBtn, pillLp(0));
+        editBtn = chip("Edit", R.drawable.ic_edit, Ui.INK_SOFT, Ui.SURFACE_CREAM,
+                Ui.LINE_MUTED, v -> listener.onEdit());
+        copyBtn = chip("Copy", R.drawable.ic_copy, Ui.INK_SOFT, Ui.SURFACE_CREAM,
+                Ui.LINE_MUTED, v -> listener.onCopy());
+        clearBtn = chip("Clear", R.drawable.ic_trash, Ui.DANGER, Ui.CORAL_WASH,
+                Ui.alpha(Ui.CORAL, 78), v -> toggleClearConfirm());
+        secondary.addView(editBtn, chipLp(6));
+        secondary.addView(copyBtn, chipLp(6));
+        secondary.addView(clearBtn, chipLp(0));
 
         confirmBar = new LinearLayout(context);
         confirmBar.setOrientation(HORIZONTAL);
         confirmBar.setGravity(Gravity.CENTER_VERTICAL);
-        confirmBar.setPadding(Ui.dp(context, 10), Ui.dp(context, 8),
+        confirmBar.setPadding(Ui.dp(context, 11), Ui.dp(context, 8),
                 Ui.dp(context, 6), Ui.dp(context, 8));
-        confirmBar.setBackground(Ui.rounded(Ui.alpha(Ui.DANGER, 28), 14, context));
+        confirmBar.setBackground(Ui.outline(Ui.CORAL_WASH, Ui.alpha(Ui.CORAL, 90),
+                1f, 11f, context));
         confirmBar.setVisibility(GONE);
         LayoutParams confirmLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         confirmLp.topMargin = Ui.dp(context, 8);
         addView(confirmBar, confirmLp);
-        confirmText = Ui.text(context, "Clear this draft and audio?", 12, Ui.TEXT, false);
+        confirmText = Ui.text(context, "Clear this draft and audio?", 12, Ui.PINE, false);
         confirmBar.addView(confirmText, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         confirmCancel = Ui.text(context, "Cancel", 12, Ui.MUTED, true);
         confirmCancel.setPadding(Ui.dp(context, 8), Ui.dp(context, 6),
@@ -347,8 +437,8 @@ final class PanelView extends LinearLayout {
         });
         confirmBar.addView(confirmClear);
 
-        recordPulse = ValueAnimator.ofFloat(1f, 1.07f);
-        recordPulse.setDuration(820);
+        recordPulse = ValueAnimator.ofFloat(1f, 1.045f);
+        recordPulse.setDuration(780);
         recordPulse.setRepeatMode(ValueAnimator.REVERSE);
         recordPulse.setRepeatCount(ValueAnimator.INFINITE);
         recordPulse.setInterpolator(new LinearInterpolator());
@@ -359,12 +449,106 @@ final class PanelView extends LinearLayout {
         });
     }
 
+    @Override protected void onDraw(Canvas canvas) {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) return;
+
+        float shadowDx = Ui.dpf(context, 2.5f);
+        float shadowDy = Ui.dpf(context, 3.5f);
+        float pad = Ui.dpf(context, 1.5f);
+        float left = pad;
+        float top = pad;
+        float right = w - shadowDx - pad;
+        float bottom = h - shadowDy - pad;
+        float corner = Ui.dpf(context, 18f);
+        float toothR = Ui.dpf(context, 4.2f);
+        float toothPitch = Ui.dpf(context, 14.5f);
+        float tearY = bottom - toothR - Ui.dpf(context, 5.5f);
+
+        buildPerforatedPath(cardPath, left, top, right, bottom, corner, toothR, toothPitch);
+
+        // Soft muted pine offset shadow behind the perforated slip
+        shadowPath.set(cardPath);
+        shadowPath.offset(shadowDx, shadowDy);
+        canvas.drawPath(shadowPath, cardShadow);
+
+        // Cotton paper fill
+        canvas.drawPath(cardPath, cardFill);
+
+        // Subtle Risograph stipple dots clipped cleanly to the card silhouette
+        canvas.save();
+        canvas.clipPath(cardPath);
+        float step = Ui.dpf(context, 16f);
+        float dotR = Ui.dpf(context, 0.7f);
+        for (float x = left + step * 0.6f; x < right; x += step) {
+            for (float y = top + step * 0.6f; y < tearY; y += step) {
+                canvas.drawCircle(x, y, dotR, grainPaint);
+            }
+        }
+        canvas.restore();
+
+        // Delicate dashed perforation line just above the scalloped tear-off edge
+        tearPath.reset();
+        tearPath.moveTo(left + Ui.dpf(context, 10f), tearY);
+        tearPath.lineTo(right - Ui.dpf(context, 10f), tearY);
+        canvas.drawPath(tearPath, tearLinePaint);
+
+        // Refined muted soy-ink perimeter
+        canvas.drawPath(cardPath, cardBorder);
+    }
+
+    private void buildPerforatedPath(Path path, float left, float top, float right, float bottom,
+                                     float corner, float toothR, float pitch) {
+        path.reset();
+        float bodyBottom = bottom - toothR;
+        path.moveTo(left + corner, top);
+        path.lineTo(right - corner, top);
+        arcRect.set(right - 2 * corner, top, right, top + 2 * corner);
+        path.arcTo(arcRect, -90f, 90f, false);
+        path.lineTo(right, bodyBottom);
+
+        // Scalloped tear-off edge from right to left (inward semicircular notches)
+        float innerWidth = (right - left) - Ui.dpf(context, 12f);
+        int count = Math.max(4, Math.round(innerWidth / pitch));
+        float step = innerWidth / count;
+        float startX = right - Ui.dpf(context, 6f);
+
+        path.lineTo(startX, bodyBottom);
+        for (int i = 0; i < count; i++) {
+            float segRight = startX - i * step;
+            float segCenter = segRight - step / 2f;
+            float notchRight = segCenter + toothR;
+            float notchLeft = segCenter - toothR;
+            path.lineTo(notchRight, bodyBottom);
+            arcRect.set(notchLeft, bodyBottom - toothR, notchRight, bodyBottom + toothR);
+            path.arcTo(arcRect, 0f, -180f, false);
+            path.lineTo(segRight - step, bodyBottom);
+        }
+
+        path.lineTo(left, bodyBottom);
+        path.lineTo(left, top + corner);
+        arcRect.set(left, top, left + 2 * corner, top + 2 * corner);
+        path.arcTo(arcRect, 180f, 90f, false);
+        path.close();
+    }
+
     void render(boolean listening, boolean busy, String draft, String status, String error,
                 int pending, boolean commitRequested, String fileName, boolean hasFolder) {
         this.listening = listening;
         this.hasDraft = draft != null && !draft.trim().isEmpty();
         this.hasFolder = hasFolder;
         this.lastPending = pending;
+
+        if (listening) {
+            dateStamp.setText("ON AIR");
+            dateStamp.setBackground(Ui.rounded(Ui.CORAL, 4, context));
+            dateStamp.setTextColor(Ui.SURFACE_CREAM);
+        } else {
+            dateStamp.setText(todayStamp());
+            dateStamp.setBackground(Ui.rounded(Ui.PINE, 4, context));
+            dateStamp.setTextColor(Ui.SURFACE_CREAM);
+        }
 
         subtitle.setText(listening ? "Listening" : busy ? "Transcribing"
                 : hasDraft ? "Draft ready" : "Ready");
@@ -382,7 +566,8 @@ final class PanelView extends LinearLayout {
         draftView.setVisibility(this.hasDraft ? VISIBLE : GONE);
         intro.setVisibility(this.hasDraft ? GONE : VISIBLE);
 
-        statusText.setText(status == null || status.isEmpty() ? "Ready" : status);
+        String statusLabel = (status == null || status.isEmpty()) ? "Ready" : status;
+        statusText.setText(statusLabel.toUpperCase(Locale.ENGLISH));
         wave.setActive(listening);
 
         errorText.setVisibility(error != null && !error.isEmpty() ? VISIBLE : GONE);
@@ -390,33 +575,36 @@ final class PanelView extends LinearLayout {
 
         retry.setVisibility((pending > 0 && !listening) || (error != null && !error.isEmpty())
                 ? VISIBLE : GONE);
-        retry.setText(pending > 0 ? "Retry " + pending : "Retry");
+        retry.setText(pending > 0 ? "RETRY " + pending : "RETRY");
 
         fileLabel.setText(hasFolder
-                ? "Today · " + fileName
-                : "No notes folder yet · tap Settings");
+                ? "TODAY · " + fileName
+                : "NO NOTES FOLDER YET · TAP SETTINGS");
 
         boolean commitEnabled = (this.hasDraft || listening || pending > 0) && !busy;
         commitBtn.setEnabled(commitEnabled);
-        commitBtn.setAlpha(commitEnabled ? 1f : 0.38f);
+        commitBtn.setAlpha(commitEnabled ? 1f : 0.42f);
         boolean chooseFolder = this.hasDraft && !hasFolder;
         commitBtn.setTag(chooseFolder);
         commitBtn.setText(commitRequested ? "Finishing…"
                 : chooseFolder ? "Choose notes folder"
-                : listening ? "Finish & add to today’s note"
+                : listening ? "Finish & add to note"
                 : "Add to today’s note");
 
         boolean editable = this.hasDraft && !listening && !busy;
-        editBtn.setAlpha(editable ? 1f : 0.35f);
+        editBtn.setAlpha(editable ? 1f : 0.38f);
         editBtn.setEnabled(editable);
-        copyBtn.setAlpha(this.hasDraft ? 1f : 0.35f);
+        copyBtn.setAlpha(this.hasDraft ? 1f : 0.38f);
         copyBtn.setEnabled(this.hasDraft);
-        clearBtn.setAlpha((this.hasDraft || pending > 0) && !listening && !busy ? 1f : 0.35f);
+        clearBtn.setAlpha((this.hasDraft || pending > 0) && !listening && !busy ? 1f : 0.38f);
         clearBtn.setEnabled((this.hasDraft || pending > 0) && !listening && !busy);
 
         recordBtn.setImageResource(listening ? R.drawable.ic_stop : R.drawable.ic_mic);
         recordBtn.setContentDescription(listening ? "Stop dictation" : "Start dictation");
-        recordBtn.setBackground(Ui.rounded(listening ? Ui.BRICK : Ui.INK, 30, context));
+        recordBtn.setBackground(Ui.tactileButton(
+                listening ? Ui.CORAL_DEEP : Ui.CORAL,
+                listening ? Ui.PINE_DEEP : Ui.CORAL_DEEP,
+                Ui.alpha(Ui.PINE, 70), 14f, context));
         setRecordPulse(listening);
     }
 
@@ -425,7 +613,7 @@ final class PanelView extends LinearLayout {
     }
 
     void showSaved(String fileName) {
-        savedText.setText("Added to " + fileName);
+        savedText.setText("✓  Added to " + fileName);
         savedText.setVisibility(VISIBLE);
         savedText.setAlpha(0f);
         savedText.setTranslationY(Ui.dp(context, 6));
@@ -434,10 +622,16 @@ final class PanelView extends LinearLayout {
         handler.postDelayed(hideSaved, 5200);
     }
 
-    /** Show bark's confirmation ("Added milk to the shopping list") briefly. */
+    /** Show bark's confirmation ("Added milk to the shopping list") as a neat ink stamp. */
     void showNotice(String notice) {
         if (notice == null || notice.trim().isEmpty()) return;
-        noticeText.setText(notice.trim());
+        String clean = notice.trim();
+        SpannableStringBuilder sb = new SpannableStringBuilder("LOGGED  " + clean);
+        sb.setSpan(new TypefaceSpan("monospace"), 0, 6, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, 6, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new RelativeSizeSpan(0.84f), 0, 6, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(Ui.SAGE), 0, 6, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        noticeText.setText(sb);
         noticeText.setVisibility(VISIBLE);
         noticeText.setAlpha(0f);
         noticeText.setTranslationY(Ui.dp(context, 6));
@@ -446,13 +640,17 @@ final class PanelView extends LinearLayout {
         handler.postDelayed(hideNotice, 6500);
     }
 
-    /**
-     * Show an answer to a planner question. It stays until {@link #clearAnswer()}
-     * so a two-sentence answer can be read without racing a timer.
-     */
+    /** Show an answer to a planner question on a warm marigold slip. */
     void showAnswer(String answer) {
         if (answer == null || answer.trim().isEmpty()) return;
-        answerText.setText("Answer: " + answer.trim());
+        String clean = answer.trim();
+        String prefix = "PLANNER\n";
+        SpannableStringBuilder sb = new SpannableStringBuilder(prefix + clean);
+        sb.setSpan(new TypefaceSpan("monospace"), 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new RelativeSizeSpan(0.78f), 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(Ui.OCHRE), 0, 7, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        answerText.setText(sb);
         answerText.setVisibility(VISIBLE);
         answerText.setAlpha(0f);
         answerText.setTranslationY(Ui.dp(context, 6));
@@ -531,32 +729,38 @@ final class PanelView extends LinearLayout {
         }
     }
 
-    private TextView pill(String text, int iconRes, int color, OnClickListener click) {
+    private TextView chip(String text, int iconRes, int textColor, int fillColor, int borderColor,
+                          OnClickListener click) {
         TextView v = new TextView(context);
         v.setText(text);
         v.setTextSize(12f);
-        v.setTextColor(color);
-        v.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
-                android.graphics.Typeface.NORMAL));
+        v.setTextColor(textColor);
+        v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         v.setGravity(Gravity.CENTER);
-        v.setPadding(Ui.dp(context, 8), Ui.dp(context, 8),
-                Ui.dp(context, 8), Ui.dp(context, 8));
-        v.setBackground(Ui.rounded(Ui.SURFACE_ALT, 18, context));
-        int size = Ui.dp(context, 14);
+        v.setPadding(Ui.dp(context, 8), Ui.dp(context, 7),
+                Ui.dp(context, 8), Ui.dp(context, 7));
+        v.setBackground(Ui.outline(fillColor, borderColor, 1f, 10f, context));
+        int size = Ui.dp(context, 13.5f);
         Drawable icon = context.getDrawable(iconRes);
-        icon.setTint(color);
-        icon.setBounds(0, 0, size, size);
-        v.setCompoundDrawables(icon, null, null, null);
-        v.setCompoundDrawablePadding(Ui.dp(context, 5));
+        if (icon != null) {
+            icon.setTint(textColor);
+            icon.setBounds(0, 0, size, size);
+            v.setCompoundDrawables(icon, null, null, null);
+            v.setCompoundDrawablePadding(Ui.dp(context, 5));
+        }
         v.setOnClickListener(click);
         Ui.touchAnimation(v);
         return v;
     }
 
-    private LayoutParams pillLp(int endMargin) {
-        LayoutParams lp = new LayoutParams(0, Ui.dp(context, 38), 1f);
+    private LayoutParams chipLp(int endMargin) {
+        LayoutParams lp = new LayoutParams(0, Ui.dp(context, 36), 1f);
         lp.rightMargin = Ui.dp(context, endMargin);
         return lp;
+    }
+
+    private static String todayStamp() {
+        return LocalDate.now().format(STAMP_DATE).toUpperCase(Locale.ENGLISH);
     }
 
     private static GradientDrawable shapeCircle(GradientDrawable gradient) {

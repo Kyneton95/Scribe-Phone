@@ -113,25 +113,33 @@ public class ModelsActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         header.addView(titles, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView title = Ui.text(this, "On-device models", 28, Ui.TEXT, false);
+        TextView title = Ui.text(this, "On-device models", 25, Ui.PINE, true);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif",
+                android.graphics.Typeface.BOLD));
         titles.addView(title);
         TextView sub = Ui.text(this, "Download once, then transcribe without a server.",
                 12.5f, Ui.MUTED, false);
         sub.setLineSpacing(Ui.dp(this, 2), 1.08f);
         titles.addView(sub);
-        ImageButton close = Ui.icon(this, R.drawable.ic_close, Ui.INK, 44f, "Close");
+        ImageButton close = Ui.icon(this, R.drawable.ic_close, Ui.PINE, 42f, "Close");
         close.setOnClickListener(v -> finish());
         header.addView(close);
+
+        View rule = Ui.dashedRule(this);
+        LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 2));
+        ruleLp.topMargin = Ui.dp(this, 16);
+        body.addView(rule, ruleLp);
 
         TextView intro = Ui.text(this,
                 "The app includes the runtime, not model weights. Download models separately; "
                         + "they’re stored privately in the app. Wi-Fi is recommended; "
                         + "Parakeet is the largest download.",
-                12, Ui.MUTED, false);
+                12, Ui.INK_SOFT, false);
         intro.setLineSpacing(Ui.dp(this, 3), 1.1f);
         LinearLayout.LayoutParams introLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        introLp.topMargin = Ui.dp(this, 20);
+        introLp.topMargin = Ui.dp(this, 14);
         body.addView(intro, introLp);
 
         list = new LinearLayout(this);
@@ -190,10 +198,11 @@ public class ModelsActivity extends Activity {
 
         row.action.setEnabled(true);
         row.progress.setIndeterminate(false);
+        row.activeBadge.setVisibility(selected ? View.VISIBLE : View.GONE);
         if (selected) {
-            row.card.setBackground(Ui.outline(Ui.SURFACE, 0xAA9E5638, 22, this));
+            row.card.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.alpha(Ui.SAGE, 130), 15f, this));
         } else {
-            row.card.setBackground(Ui.outline(Ui.SURFACE, 0x332E2B27, 22, this));
+            row.card.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_MUTED, 15f, this));
         }
 
         switch (status.state) {
@@ -203,6 +212,11 @@ public class ModelsActivity extends Activity {
                 row.progress.setVisibility(View.GONE);
                 row.action.setText(selected ? "Active" : "Use");
                 row.action.setEnabled(!selected);
+                row.action.setTextColor(selected ? Ui.SAGE : Ui.PINE);
+                row.action.setBackground(selected
+                        ? Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 90), 1f, 11f, this)
+                        : Ui.tactileButton(Ui.MARIGOLD, Ui.MARIGOLD_DEEP,
+                                Ui.alpha(Ui.PINE, 65), 11f, this));
                 row.delete.setVisibility(View.VISIBLE);
                 break;
             case ModelDownloader.DOWNLOADING:
@@ -212,6 +226,8 @@ public class ModelsActivity extends Activity {
                 row.progress.setVisibility(View.VISIBLE);
                 row.progress.setProgress(status.progress);
                 row.action.setText("Cancel");
+                row.action.setTextColor(Ui.INK_SOFT);
+                row.action.setBackground(Ui.outline(Ui.PAPER, Ui.LINE_MUTED, 1f, 11f, this));
                 row.delete.setVisibility(View.VISIBLE);
                 break;
             case ModelDownloader.DOWNLOADED:
@@ -219,6 +235,9 @@ public class ModelsActivity extends Activity {
                         LocalModels.archive(this, spec).length()) + " — tap Install");
                 row.progress.setVisibility(View.GONE);
                 row.action.setText("Install");
+                row.action.setTextColor(Ui.PINE);
+                row.action.setBackground(Ui.tactileButton(Ui.MARIGOLD, Ui.MARIGOLD_DEEP,
+                        Ui.alpha(Ui.PINE, 65), 11f, this));
                 row.delete.setVisibility(View.VISIBLE);
                 break;
             case ModelDownloader.FAILED:
@@ -226,6 +245,9 @@ public class ModelsActivity extends Activity {
                         ? "Download failed." : status.reason);
                 row.progress.setVisibility(View.GONE);
                 row.action.setText("Retry");
+                row.action.setTextColor(Ui.SURFACE_CREAM);
+                row.action.setBackground(Ui.tactileButton(Ui.CORAL, Ui.CORAL_DEEP,
+                        Ui.alpha(Ui.PINE, 65), 11f, this));
                 row.delete.setVisibility(View.VISIBLE);
                 break;
             case ModelDownloader.NONE:
@@ -233,6 +255,9 @@ public class ModelsActivity extends Activity {
                 row.status.setText(spec.description + " · " + spec.downloadLabel + " download");
                 row.progress.setVisibility(View.GONE);
                 row.action.setText("Download");
+                row.action.setTextColor(Ui.SURFACE_CREAM);
+                row.action.setBackground(Ui.tactileButton(Ui.PINE, Ui.PINE_DEEP,
+                        Ui.alpha(Ui.PINE, 85), 11f, this));
                 row.delete.setVisibility(View.GONE);
                 break;
         }
@@ -314,6 +339,7 @@ public class ModelsActivity extends Activity {
     private final class Row {
         final LocalModels.Spec spec;
         final LinearLayout card;
+        final TextView activeBadge;
         final TextView status;
         final ProgressBar progress;
         final TextView action;
@@ -325,20 +351,35 @@ public class ModelsActivity extends Activity {
             card = new LinearLayout(ModelsActivity.this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(Ui.dp(ModelsActivity.this, 15), Ui.dp(ModelsActivity.this, 13),
-                    Ui.dp(ModelsActivity.this, 15), Ui.dp(ModelsActivity.this, 13));
-            card.setBackground(Ui.outline(Ui.SURFACE, 0x332E2B27, 22, ModelsActivity.this));
+                    Ui.dp(ModelsActivity.this, 16), Ui.dp(ModelsActivity.this, 15));
+            card.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_MUTED, 15f, ModelsActivity.this));
 
-            TextView name = Ui.text(ModelsActivity.this, spec.name, 16, Ui.TEXT, true);
-            card.addView(name);
-            TextView meta = Ui.text(ModelsActivity.this,
-                    spec.downloadLabel + " download · " + spec.license,
-                    10.5f, Ui.MUTED, false);
+            LinearLayout nameRow = new LinearLayout(ModelsActivity.this);
+            nameRow.setOrientation(LinearLayout.HORIZONTAL);
+            nameRow.setGravity(Gravity.CENTER_VERTICAL);
+            card.addView(nameRow);
+
+            TextView name = Ui.text(ModelsActivity.this, spec.name, 16, Ui.PINE, true);
+            nameRow.addView(name, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            activeBadge = Ui.mono(ModelsActivity.this, "ACTIVE", 9.5f, Ui.SAGE, true);
+            activeBadge.setPadding(Ui.dp(ModelsActivity.this, 7), Ui.dp(ModelsActivity.this, 3),
+                    Ui.dp(ModelsActivity.this, 7), Ui.dp(ModelsActivity.this, 3));
+            activeBadge.setBackground(Ui.outline(Ui.SAGE_WASH, Ui.alpha(Ui.SAGE, 100),
+                    1f, 6f, ModelsActivity.this));
+            activeBadge.setVisibility(View.GONE);
+            nameRow.addView(activeBadge);
+
+            TextView meta = Ui.mono(ModelsActivity.this,
+                    spec.downloadLabel + " · " + spec.license,
+                    10f, Ui.MUTED, false);
             LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            metaLp.topMargin = Ui.dp(ModelsActivity.this, 2);
+            metaLp.topMargin = Ui.dp(ModelsActivity.this, 3);
             card.addView(meta, metaLp);
 
-            status = Ui.text(ModelsActivity.this, "", 11.5f, Ui.INK_SOFT, false);
+            status = Ui.text(ModelsActivity.this, "", 12f, Ui.INK_SOFT, false);
             status.setLineSpacing(Ui.dp(ModelsActivity.this, 2), 1.06f);
             LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -348,7 +389,7 @@ public class ModelsActivity extends Activity {
             progress = new ProgressBar(ModelsActivity.this, null,
                     android.R.attr.progressBarStyleHorizontal);
             progress.setMax(100);
-            progress.setProgressTintList(ColorStateList.valueOf(Ui.TERRACOTTA));
+            progress.setProgressTintList(ColorStateList.valueOf(Ui.CORAL));
             progress.setVisibility(View.GONE);
             LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(ModelsActivity.this, 4));
@@ -360,22 +401,27 @@ public class ModelsActivity extends Activity {
             buttons.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            buttonsLp.topMargin = Ui.dp(ModelsActivity.this, 10);
+            buttonsLp.topMargin = Ui.dp(ModelsActivity.this, 11);
             card.addView(buttons, buttonsLp);
 
-            action = Ui.text(ModelsActivity.this, "Download", 12, Ui.PAPER, true);
+            action = Ui.text(ModelsActivity.this, "Download", 12, Ui.SURFACE_CREAM, true);
             action.setGravity(Gravity.CENTER);
-            action.setPadding(Ui.dp(ModelsActivity.this, 15), Ui.dp(ModelsActivity.this, 9),
-                    Ui.dp(ModelsActivity.this, 15), Ui.dp(ModelsActivity.this, 9));
-            action.setBackground(Ui.rounded(Ui.INK, 18, ModelsActivity.this));
+            action.setPadding(Ui.dp(ModelsActivity.this, 16), Ui.dp(ModelsActivity.this, 9),
+                    Ui.dp(ModelsActivity.this, 16), Ui.dp(ModelsActivity.this, 11));
+            action.setBackground(Ui.tactileButton(Ui.PINE, Ui.PINE_DEEP,
+                    Ui.alpha(Ui.PINE, 85), 11f, ModelsActivity.this));
             action.setOnClickListener(v -> onAction(Row.this));
+            Ui.tactilePress(action);
             buttons.addView(action);
 
             delete = Ui.text(ModelsActivity.this, "Delete", 11.5f, Ui.DANGER, true);
             delete.setPadding(Ui.dp(ModelsActivity.this, 12), Ui.dp(ModelsActivity.this, 8),
                     Ui.dp(ModelsActivity.this, 12), Ui.dp(ModelsActivity.this, 8));
+            delete.setBackground(Ui.outline(Ui.CORAL_WASH, Ui.alpha(Ui.CORAL, 75),
+                    1f, 10f, ModelsActivity.this));
             delete.setVisibility(View.GONE);
             delete.setOnClickListener(v -> confirmDelete(Row.this));
+            Ui.touchAnimation(delete);
             LinearLayout.LayoutParams deleteLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             deleteLp.leftMargin = Ui.dp(ModelsActivity.this, 10);

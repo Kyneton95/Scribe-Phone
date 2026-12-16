@@ -3,7 +3,7 @@ package au.local.scribephone;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
@@ -12,8 +12,8 @@ import android.view.View;
 import android.view.animation.LinearInterpolator;
 
 /**
- * The floating "chat head". A gradient orb with a slow halo, an animated
- * recording ring, drag/tap/long-press gestures and a draft badge.
+ * Floating Risograph enamel-token trigger: warm marigold when idle, coral when
+ * recording, with muted soy-ink linework, dashed pulse rings, and a sage draft badge.
  */
 final class BubbleView extends View {
     interface Listener {
@@ -26,7 +26,9 @@ final class BubbleView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Drawable mic;
+    private final Paint dashStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Drawable markIcon;
+    private final Drawable stopIcon;
     private final ValueAnimator pulse;
     private final int slop;
     private Listener listener;
@@ -44,16 +46,22 @@ final class BubbleView extends View {
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         setClickable(true);
         setFocusable(true);
-        mic = context.getDrawable(R.drawable.ic_mic);
+        markIcon = context.getDrawable(R.drawable.ic_scribe_mark);
+        stopIcon = context.getDrawable(R.drawable.ic_stop);
         slop = Ui.touchSlop(context);
 
+        dashStroke.setStyle(Paint.Style.STROKE);
+        dashStroke.setStrokeWidth(Ui.dpf(context, 1.4f));
+        dashStroke.setPathEffect(new DashPathEffect(
+                new float[]{Ui.dpf(context, 4.5f), Ui.dpf(context, 3.5f)}, 0f));
+
         pulse = ValueAnimator.ofFloat(0f, 1f);
-        pulse.setDuration(4800);
+        pulse.setDuration(4200);
         pulse.setRepeatCount(ValueAnimator.INFINITE);
         pulse.setInterpolator(new LinearInterpolator());
         pulse.addUpdateListener(a -> {
             phase = (float) a.getAnimatedValue();
-            invalidate();
+            if (recording) invalidate();
         });
         setContentDescription("Scribe. Tap to start/stop, hold to open panel.");
     }
@@ -66,10 +74,10 @@ final class BubbleView extends View {
         if (this.recording == recording) return;
         this.recording = recording;
         setContentDescription(recording
-                ? "Scribe is listening. Tap to open, hold to stop."
-                : "Scribe. Tap to open, hold to dictate.");
-        animate().scaleX(1.08f).scaleY(1.08f).setDuration(140).withEndAction(() ->
-                animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
+                ? "Scribe is listening. Tap to stop, hold to open panel."
+                : "Scribe. Tap to dictate, hold to open panel.");
+        animate().scaleX(1.07f).scaleY(1.07f).setDuration(130).withEndAction(() ->
+                animate().scaleX(1f).scaleY(1f).setDuration(200).start()).start();
         invalidate();
     }
 
@@ -96,70 +104,72 @@ final class BubbleView extends View {
         if (w == 0 || h == 0) return;
         float cx = w / 2f;
         float cy = h / 2f;
-        float r = Math.min(w, h) * 0.35f;
+        float r = Math.min(w, h) * 0.34f;
         float t = (float) (SystemClock.uptimeMillis() % 100000) / 1000f;
 
-        float breathe = recording ? 1f + 0.045f * (float) Math.sin(t * 5.2) : 1f;
-        r *= breathe;
-
-        // Flat pencil-smudge aura, not a neon glow.
-        float aura = Math.min(r * 2.1f, Math.min(w, h) / 2f - Ui.dp(getContext(), 1));
-        paint.setShader(null);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Ui.alpha(recording ? Ui.BRICK : Ui.TERRACOTTA, recording ? 34 : 20));
-        canvas.drawCircle(cx, cy, aura, paint);
-        paint.setColor(Ui.alpha(recording ? Ui.BRICK : Ui.TERRACOTTA, recording ? 24 : 13));
-        canvas.drawCircle(cx, cy, aura * 0.78f, paint);
-
-        // A single graphite/pencil orbit ring.
-        stroke.setShader(null);
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setStrokeWidth(Ui.dp(getContext(), 2.2f));
-        stroke.setColor(recording ? Ui.BRICK : Ui.PENCIL);
-        stroke.setAlpha(recording ? 230 : 190);
-        canvas.drawCircle(cx, cy, r + Ui.dp(getContext(), 5), stroke);
-
         if (recording) {
-            stroke.setStrokeWidth(Ui.dp(getContext(), 1.2f));
-            for (int i = 0; i < 3; i++) {
-                float p = (phase + i / 3f) % 1f;
-                float ringMax = Math.min(w, h) / 2f - Ui.dp(getContext(), 1);
-                float ring = Math.min(ringMax, r + Ui.dp(getContext(), 5) + p * Ui.dp(getContext(), 16));
-                stroke.setColor(Ui.alpha(Ui.BRICK, (int) (150 * (1f - p))));
-                canvas.drawCircle(cx, cy, ring, stroke);
+            r *= 1f + 0.035f * (float) Math.sin(t * 5.2f);
+        }
+
+        // Expanding dashed coral registration rings while listening
+        if (recording) {
+            float ringMax = Math.min(w, h) / 2f - Ui.dpf(getContext(), 2f);
+            for (int i = 0; i < 2; i++) {
+                float p = (phase + i * 0.5f) % 1f;
+                float ring = Math.min(ringMax, r + Ui.dpf(getContext(), 4f) + p * Ui.dpf(getContext(), 13f));
+                dashStroke.setColor(Ui.alpha(Ui.CORAL, (int) (170 * (1f - p))));
+                canvas.drawCircle(cx, cy, ring, dashStroke);
             }
         }
 
-        // Solid graphite body.
-        paint.setShader(null);
+        // Soft tinted riso offset shadow (muted pine, not harsh solid black)
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Ui.INK);
-        paint.setShadowLayer(Ui.dp(getContext(), 14), 0, Ui.dp(getContext(), 5), 0x55000000);
+        paint.setColor(Ui.alpha(Ui.PINE, 56));
+        canvas.drawCircle(cx + Ui.dpf(getContext(), 1.5f), cy + Ui.dpf(getContext(), 2.8f), r, paint);
+
+        // Main enamel token body
+        paint.setColor(recording ? Ui.CORAL : Ui.MARIGOLD);
+        paint.setShadowLayer(Ui.dpf(getContext(), 9f), 0f, Ui.dpf(getContext(), 3.5f),
+                Ui.alpha(Ui.PINE, 54));
         canvas.drawCircle(cx, cy, r, paint);
         paint.clearShadowLayer();
 
-        // A fine paper-coloured inner ring replaces the glass highlight.
-        stroke.setColor(Ui.alpha(Ui.PAPER, 60));
-        stroke.setStrokeWidth(Ui.dp(getContext(), 1.1f));
-        canvas.drawCircle(cx, cy, r * 0.82f, stroke);
+        // Refined muted soy-ink outer rim (thin & warm, never heavy black)
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(Ui.dpf(getContext(), 1.4f));
+        stroke.setColor(recording ? Ui.alpha(Ui.CORAL_DEEP, 190) : Ui.alpha(Ui.PINE, 130));
+        canvas.drawCircle(cx, cy, r, stroke);
 
-        int icon = Math.round(r * 0.78f);
-        mic.setBounds(Math.round(cx - icon / 2f), Math.round(cy - icon / 2f),
-                Math.round(cx + icon / 2f), Math.round(cy + icon / 2f));
-        mic.setTint(Ui.PAPER);
-        mic.draw(canvas);
+        // Delicate inner registration hairline
+        stroke.setStrokeWidth(Ui.dpf(getContext(), 0.85f));
+        stroke.setColor(recording ? Ui.alpha(Ui.SURFACE_CREAM, 75) : Ui.alpha(Ui.PINE, 42));
+        canvas.drawCircle(cx, cy, r * 0.83f, stroke);
 
+        // Center emblem: scribe mark when idle, crisp stop glyph when recording
+        Drawable glyph = recording ? stopIcon : markIcon;
+        if (glyph != null) {
+            int iconSize = Math.round(r * (recording ? 0.72f : 0.86f));
+            glyph.setBounds(
+                    Math.round(cx - iconSize / 2f),
+                    Math.round(cy - iconSize / 2f),
+                    Math.round(cx + iconSize / 2f),
+                    Math.round(cy + iconSize / 2f));
+            glyph.setTint(recording ? Ui.SURFACE_CREAM : Ui.PINE);
+            glyph.draw(canvas);
+        }
+
+        // Sage ink stamp dot when a draft is waiting
         if (hasDraft) {
-            paint.setShader(null);
-            paint.setColor(Ui.PENCIL);
-            canvas.drawCircle(w - Ui.dp(getContext(), 8), Ui.dp(getContext(), 8),
-                    Ui.dp(getContext(), 5), paint);
-            stroke.setShader(null);
-            stroke.setStyle(Paint.Style.STROKE);
-            stroke.setStrokeWidth(Ui.dp(getContext(), 2));
-            stroke.setColor(Ui.INK);
-            canvas.drawCircle(w - Ui.dp(getContext(), 8), Ui.dp(getContext(), 8),
-                    Ui.dp(getContext(), 5), stroke);
+            float bx = cx + r * 0.72f;
+            float by = cy - r * 0.72f;
+            float br = Ui.dpf(getContext(), 5.2f);
+            paint.setColor(Ui.SURFACE_CREAM);
+            canvas.drawCircle(bx, by, br + Ui.dpf(getContext(), 1.6f), paint);
+            paint.setColor(Ui.SAGE);
+            canvas.drawCircle(bx, by, br, paint);
+            stroke.setStrokeWidth(Ui.dpf(getContext(), 1.1f));
+            stroke.setColor(Ui.alpha(Ui.PINE, 125));
+            canvas.drawCircle(bx, by, br, stroke);
         }
     }
 
@@ -171,7 +181,7 @@ final class BubbleView extends View {
                 dragging = false;
                 longPressed = false;
                 pressed = true;
-                animate().scaleX(0.93f).scaleY(0.93f).setDuration(100).start();
+                animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
                 postDelayed(longPressRunnable, 430);
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -186,7 +196,7 @@ final class BubbleView extends View {
                 return true;
             case MotionEvent.ACTION_UP:
                 removeCallbacks(longPressRunnable);
-                animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+                animate().scaleX(1f).scaleY(1f).setDuration(200).start();
                 if (dragging) {
                     if (listener != null) listener.onDragEnd();
                 } else if (!longPressed) {
@@ -197,7 +207,7 @@ final class BubbleView extends View {
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 removeCallbacks(longPressRunnable);
-                animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+                animate().scaleX(1f).scaleY(1f).setDuration(170).start();
                 if (dragging && listener != null) listener.onDragEnd();
                 dragging = false;
                 pressed = false;
@@ -209,8 +219,8 @@ final class BubbleView extends View {
     private void fireLongPress() {
         if (!pressed || dragging || longPressed) return;
         longPressed = true;
-        animate().scaleX(0.88f).scaleY(0.88f).setDuration(90).withEndAction(() ->
-                animate().scaleX(1f).scaleY(1f).setDuration(240).start()).start();
+        animate().scaleX(0.88f).scaleY(0.88f).setDuration(85).withEndAction(() ->
+                animate().scaleX(1f).scaleY(1f).setDuration(220).start()).start();
         if (listener != null) listener.onLongPress();
     }
 

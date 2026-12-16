@@ -75,7 +75,7 @@ public class DraftEditActivity extends Activity {
         body.addView(header, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        android.widget.ImageButton close = Ui.icon(this, R.drawable.ic_close, Ui.MUTED, 38f,
+        android.widget.ImageButton close = Ui.icon(this, R.drawable.ic_close, Ui.PINE, 40f,
                 "Discard changes");
         close.setOnClickListener(v -> finish());
         header.addView(close);
@@ -84,51 +84,58 @@ public class DraftEditActivity extends Activity {
         titles.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titlesLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        titlesLp.leftMargin = Ui.dp(this, 8);
+        titlesLp.leftMargin = Ui.dp(this, 10);
         header.addView(titles, titlesLp);
-        TextView title = Ui.text(this, "Edit draft", 21, Ui.TEXT, false);
-        title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        TextView title = Ui.text(this, "Edit draft", 21, Ui.PINE, true);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         titles.addView(title);
         titles.addView(Ui.text(this, "Save edits without changing today’s note",
                 11, Ui.MUTED, false));
 
         TextView save = new TextView(this);
         save.setText("Save draft");
-        save.setTextSize(13.5f);
-        save.setTextColor(Ui.PAPER);
-        save.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        save.setTextSize(13f);
+        save.setTextColor(Ui.SURFACE_CREAM);
+        save.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         save.setGravity(Gravity.CENTER);
-        save.setPadding(Ui.dp(this, 22), Ui.dp(this, 11),
-                Ui.dp(this, 22), Ui.dp(this, 11));
-        save.setBackground(Ui.rounded(Ui.INK, 20, this));
+        save.setPadding(Ui.dp(this, 18), Ui.dp(this, 10),
+                Ui.dp(this, 18), Ui.dp(this, 12));
+        save.setBackground(Ui.tactileButton(Ui.PINE, Ui.PINE_DEEP,
+                Ui.alpha(Ui.PINE, 90), 12f, this));
         save.setOnClickListener(v -> save());
-        Ui.touchAnimation(save);
+        Ui.tactilePress(save);
         header.addView(save);
 
+        View rule = Ui.dashedRule(this);
+        LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 2));
+        ruleLp.topMargin = Ui.dp(this, 16);
+        body.addView(rule, ruleLp);
+
         TextView hint = Ui.text(this,
-                "Edit the text, or empty the box to clear the draft.",
+                "Edit the text, or empty the slip to clear the draft.",
                 12, Ui.MUTED, false);
         hint.setLineSpacing(Ui.dp(this, 3), 1.1f);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintLp.topMargin = Ui.dp(this, 22);
+        hintLp.topMargin = Ui.dp(this, 14);
         body.addView(hint, hintLp);
 
         editor = new EditText(this);
         editor.setText(store.draft);
         editor.setHint("Your words will appear here…");
         editor.setHintTextColor(Ui.MUTED);
-        editor.setTextColor(Ui.TEXT);
-        editor.setTextSize(16.5f);
-        editor.setLineSpacing(Ui.dp(this, 5), 1.1f);
+        editor.setTextColor(Ui.PINE);
+        editor.setTextSize(16f);
+        editor.setLineSpacing(Ui.dp(this, 6), 1.08f);
         editor.setGravity(Gravity.TOP | Gravity.START);
         editor.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         editor.setMinLines(10);
-        editor.setPadding(Ui.dp(this, 16), Ui.dp(this, 15),
-                Ui.dp(this, 16), Ui.dp(this, 15));
-        editor.setBackground(Ui.outline(0xFFFFFDF7, 0x332E2B27, 22, this));
+        editor.setPadding(Ui.dp(this, 16), Ui.dp(this, 14),
+                Ui.dp(this, 16), Ui.dp(this, 16));
+        editor.setBackground(Ui.ruledPaper(this, 15f, 26f, 38f));
         LinearLayout.LayoutParams editorLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         editorLp.topMargin = Ui.dp(this, 10);

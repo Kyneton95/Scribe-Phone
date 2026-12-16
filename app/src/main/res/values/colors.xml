@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#FFF4F0E6</color>
-    <color name="paper_deep">#FFE9E2D4</color>
-    <color name="surface">#FFFBF8F1</color>
-    <color name="surface_alt">#FFEDE6D8</color>
-    <color name="ink">#FF2E2B27</color>
-    <color name="ink_soft">#FF4C4740</color>
-    <color name="muted">#FF7A746A</color>
-    <color name="pencil">#FFE4C36A</color>
-    <color name="terracotta">#FF9E5638</color>
-    <color name="sage">#FF5F7D5B</color>
-    <color name="ochre">#FFA97825</color>
-    <color name="brick">#FFA24432</color>
-    <color name="ic_launcher_background">#FF2E2B27</color>
+    <color name="paper">#FFF5EFE4</color>
+    <color name="paper_deep">#FFEBE3D4</color>
+    <color name="surface">#FFF8F3EA</color>
+    <color name="surface_cream">#FFFFFDF8</color>
+    <color name="surface_alt">#FFEEE7DA</color>
+    <color name="ink">#FF18342D</color>
+    <color name="ink_soft">#FF3B544D</color>
+    <color name="muted">#FF6E807A</color>
+    <color name="pencil">#FFF0BA2E</color>
+    <color name="terracotta">#FFE34F3A</color>
+    <color name="sage">#FF2D6E5C</color>
+    <color name="ochre">#FFA67418</color>
+    <color name="brick">#FFE34F3A</color>
+    <color name="ic_launcher_background">#FF18342D</color>
 </resources>

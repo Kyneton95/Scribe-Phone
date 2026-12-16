@@ -7,9 +7,13 @@ import android.graphics.Paint;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
-/** Small live-looking equaliser shown while the microphone is open. */
+/** Playful 9-bar Risograph equalizer alternating coral and deep pine ink. */
 final class WaveformView extends View {
-    private static final int BARS = 7;
+    private static final int BARS = 9;
+    private static final float[] IDLE_PROFILE = {
+            0.22f, 0.34f, 0.24f, 0.42f, 0.28f, 0.38f, 0.22f, 0.32f, 0.20f
+    };
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final ValueAnimator animator;
     private float phase;
@@ -20,9 +24,9 @@ final class WaveformView extends View {
         super(context);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(Ui.dp(context, 3.2f));
+        paint.setStrokeWidth(Ui.dpf(context, 3.2f));
         animator = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
-        animator.setDuration(900);
+        animator.setDuration(860);
         animator.setRepeatCount(ValueAnimator.INFINITE);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(a -> {
@@ -52,23 +56,28 @@ final class WaveformView extends View {
         if (w == 0 || h == 0) return;
         if (active && !animator.isStarted()) animator.start();
 
-        float gap = Ui.dp(getContext(), 3.4f);
-        float barW = Math.max(Ui.dp(getContext(), 2.6f),
-                (w - gap * (BARS - 1)) / BARS);
+        float barW = Ui.dpf(getContext(), 3.2f);
+        float gap = Ui.dpf(getContext(), 3.4f);
         float total = barW * BARS + gap * (BARS - 1);
-        float x = (w - total) / 2f + barW / 2f;
-        float center = h / 2f;
-        float max = h * 0.42f;
+        float x = Math.max(barW / 2f, (w - total) / 2f + barW / 2f);
+        float bottom = h - Ui.dpf(getContext(), 3f);
+        float maxH = Math.max(Ui.dpf(getContext(), 6f), h - Ui.dpf(getContext(), 6f));
 
-        paint.setShader(null);
-        paint.setColor(active ? Ui.TERRACOTTA : Ui.MUTED);
+        paint.setStrokeWidth(barW);
         for (int i = 0; i < BARS; i++) {
-            float energy = active
-                    ? 0.35f + 0.65f * (0.5f + 0.5f * (float) Math.sin(phase + i * 0.95f))
-                    + level * 0.5f
-                    : 0.12f;
-            float half = Math.max(1.5f, max * Math.min(1f, energy));
-            canvas.drawLine(x, center - half, x, center + half, paint);
+            float energy;
+            if (active) {
+                float wave = 0.5f + 0.5f * (float) Math.sin(phase + i * 0.85f);
+                energy = 0.24f + 0.52f * wave + level * 0.45f;
+                paint.setColor((i % 2 == 0) ? Ui.CORAL : Ui.PINE);
+            } else {
+                energy = IDLE_PROFILE[i % IDLE_PROFILE.length];
+                paint.setColor((i % 2 == 0)
+                        ? Ui.alpha(Ui.CORAL, 110)
+                        : Ui.alpha(Ui.PINE, 88));
+            }
+            float barH = Math.max(Ui.dpf(getContext(), 3f), maxH * Math.min(1f, energy));
+            canvas.drawLine(x, bottom - barH, x, bottom, paint);
             x += barW + gap;
         }
     }

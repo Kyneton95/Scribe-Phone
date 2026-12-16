@@ -539,12 +539,12 @@ public class BubbleService extends Service {
     private void showDropTarget() {
         if (dropTarget != null) return;
         try {
-            dropTarget = Ui.text(this, "Close", 12, Ui.INK, true);
+            dropTarget = Ui.mono(this, "CLOSE", 11f, Ui.PINE, true);
             dropTarget.setGravity(Gravity.CENTER);
-            dropTarget.setPadding(Ui.dp(this, 15), Ui.dp(this, 9),
-                    Ui.dp(this, 15), Ui.dp(this, 9));
-            dropTarget.setBackground(Ui.outline(Ui.SURFACE, 0x552E2B27, 22, this));
-            setDropTargetIcon(Ui.INK);
+            dropTarget.setPadding(Ui.dp(this, 16), Ui.dp(this, 10),
+                    Ui.dp(this, 16), Ui.dp(this, 10));
+            dropTarget.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_SOFT, 14f, this));
+            setDropTargetIcon(Ui.PINE);
             dropTarget.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             dropCenterX = Ui.screenWidth(this) / 2;
@@ -582,10 +582,10 @@ public class BubbleService extends Service {
         if (armed == dropArmed) return;
         dropArmed = armed;
         dropTarget.setBackground(armed
-                ? Ui.rounded(Ui.BRICK, 22, this)
-                : Ui.outline(Ui.SURFACE, 0x552E2B27, 22, this));
-        dropTarget.setTextColor(armed ? Ui.PAPER : Ui.INK);
-        setDropTargetIcon(armed ? Ui.PAPER : Ui.INK);
+                ? Ui.tactileButton(Ui.CORAL, Ui.CORAL_DEEP, Ui.alpha(Ui.PINE, 70), 14f, this)
+                : Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_SOFT, 14f, this));
+        dropTarget.setTextColor(armed ? Ui.SURFACE_CREAM : Ui.PINE);
+        setDropTargetIcon(armed ? Ui.SURFACE_CREAM : Ui.PINE);
         dropTarget.animate().scaleX(armed ? 1.08f : 1f).scaleY(armed ? 1.08f : 1f)
                 .setDuration(140).start();
         if (armed && bubble != null) Ui.haptic(bubble);
@@ -615,14 +615,14 @@ public class BubbleService extends Service {
         if (destroyed || panelOpen || text == null || text.trim().isEmpty()) return;
         try {
             if (caption == null) {
-                caption = Ui.text(this, "", 12, Ui.TEXT, false);
+                caption = Ui.text(this, "", 12, Ui.PINE, false);
                 caption.setMaxLines(2);
                 caption.setMaxWidth(Ui.dp(this, 260));
                 caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                caption.setPadding(Ui.dp(this, 12), Ui.dp(this, 8),
-                        Ui.dp(this, 12), Ui.dp(this, 8));
-                caption.setBackground(Ui.outline(Ui.SURFACE, 0x552E2B27, 16, this));
-                caption.setElevation(Ui.dp(this, 8));
+                caption.setPadding(Ui.dp(this, 13), Ui.dp(this, 9),
+                        Ui.dp(this, 13), Ui.dp(this, 10));
+                caption.setBackground(Ui.memoBlock(Ui.SURFACE_CREAM, Ui.LINE_SOFT, 13f, this));
+                caption.setElevation(Ui.dp(this, 6));
                 captionLp = new WindowManager.LayoutParams(
                         WindowManager.LayoutParams.WRAP_CONTENT,
                         WindowManager.LayoutParams.WRAP_CONTENT,
