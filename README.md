@@ -12,6 +12,14 @@ think, then add the finished draft to **one note per day** in a Syncthing folder
 > `au.local.scribephone` so a 0.3.x build can update a 0.2/0.3 install. The old
 > Dictate/Dictate + document modes and per-session text files are gone.
 >
+> **0.6.8:** refined Risograph Memo UI redesign. Replaces the generic rounded
+> cards with a tactile cotton-paper and deep botanical-pine soy-ink palette,
+> thin muted borders, marigold/coral/sage spot inks, a perforated tear-off
+> floating memo card with ruled writing sheets, an enamel-token floating
+> bubble (marigold idle, coral with dashed registration rings while listening),
+> a 9-bar alternating coral/pine equalizer, and tactile press-down buttons
+> across setup, draft editor, models manager, and overlays.
+>
 > **0.6.7:** ask questions and set reminders. “What do I need to buy?” is
 > answered from the planner and shown in the card, caption and notification;
 > “Remind me to call the plumber tomorrow at 9” creates the task and a Yuvomi
@@ -76,21 +84,19 @@ think, then add the finished draft to **one note per day** in a Syncthing folder
 
 ## Delivery status
 
-- **Version:** 0.6.7-floating (versionCode 17) — ready for daily use
-- **APK:** `dist/Scribe-0.6.7-debug.apk` — built fresh, lint clean (0 errors)
-- **SHA-256:** `fb1386cb95cd1e5cb5956347004ec0be259e7b42227a302ef5543431748641f4`
+- **Version:** 0.6.8-floating (versionCode 18) — ready for daily use
+- **APK:** `dist/Scribe-0.6.8-debug.apk` — built fresh, lint clean (0 errors)
+- **SHA-256:** `78094f9db17e9ec8e8f6f65cfb796740a72314d7b4a658ae32515161cd048730`
 - **Package:** `au.local.scribephone` (updated from `au.local.barkpocket`)
 - **APK is debug-signed** — update directly over any earlier local build
-- **Not device-tested on all configurations** — see NOTES.txt for caveats
+- **Not device-tested on all configurations** — see VALIDATION.txt for details
 
 This is a functional, day-to-day prototype. Future refinements are being
 considered but the core flow (dictate → draft → daily Markdown note) is stable.
 
 ## Install
 
-## Install
-
-1. Copy `Scribe-0.6.7-debug.apk` to the phone and open it.
+1. Copy `Scribe-0.6.8-debug.apk` to the phone and open it.
 2. Allow installation from your file manager if prompted.
 3. Open **Scribe** once and complete the short setup:
    - **Microphone** — used only while dictating.

@@ -1,63 +1,42 @@
-VALIDATION - Scribe floating dictation 0.6.7
-Date: 2026-11-02 (Australia/Melbourne)
+VALIDATION - Scribe floating dictation 0.6.8
+Date: 2026-12-16 (Australia/Melbourne)
 
 Build
   JDK 17.0.21, Gradle 8.9, AGP 8.7.3, Android SDK/build tools 35
   Package: au.local.scribephone; minSdk 34; targetSdk 35
-  Version: 0.6.7-floating (versionCode 17); ABI: arm64-v8a
-  :app:assembleDebug :app:lintDebug: successful; 0 errors, 42 warnings
-  Local APK: dist/Scribe-0.6.7-debug.apk
-  Size: 18,555,916 bytes
-  SHA-256: fb1386cb95cd1e5cb5956347004ec0be259e7b42227a302ef5543431748641f4
+  Version: 0.6.8-floating (versionCode 18); ABI: arm64-v8a
+  :app:assembleDebug :app:lintDebug: successful; 0 errors, 45 warnings
+  Local APK: dist/Scribe-0.6.8-debug.apk
+  Size: 18,396,464 bytes
+  SHA-256: 78094f9db17e9ec8e8f6f65cfb796740a72314d7b4a658ae32515161cd048730
   Debug certificate SHA-256:
     6af184b106724ee0cf9d68b0b63775107c97a3ecde8b9d0ad77cdb0abd8ddeb0
 
-Changes (0.6.7)
-  - Planner questions: a transcript such as "what do I need to buy?" is
-    answered from Yuvomi (shopping list, tasks, upcoming events). The answer is
-    kept in a selectable block in the card; the caption and notification show a
-    shortened copy. The transcript still goes into the draft.
-  - Reminders: "remind me to call the plumber tomorrow at 9" creates the task
-    and a Yuvomi reminder attached to it. A notice confirms the local time.
-  - SERVER setting renamed from "Server confirmations" to "Server responses";
-    it now covers both confirmations and answers.
-  - Parses the optional `answer` field alongside `notice`; servers that send
-    only {"text": ...} are unchanged.
-
-Server verification (bark, homeserver, 2026-11-02)
-  - Deployed with HOUSEHOLD_TZ=Australia/Melbourne; container date now shows
-    AEDT instead of UTC. The prompt's "today" and weekday table follow the
-    household day, and remind_at is converted to the naive UTC Yuvomi stores.
-  - Questions, end to end (read tool loop, no writes):
-      "What do I need to buy?"  -> decision answer
-        "You need to buy: sausages, eggs, bread, a Christmas present for tea,
-         and milk."
-      "What tasks do I have?"   -> decision answer, "You don't have any tasks."
-      "What is on my calendar?" -> decision answer, doctor's appointment
-        Tuesday 3 November 09:00.
-  - Reminder, end to end:
-      "Remind me to call the plumber tomorrow at 9."
-      -> task id 3, due 2026-11-03 09:00
-      -> reminder entity_type=task, entity_id=3,
-         remind_at=2026-11-02T22:00:00 (09:00 AEDT next day)
-      -> notice "Reminder set: Call the plumber (Tue 3 Nov at 09:00)"
-      Test task and reminder deleted; GET /reminders/all and
-      /reminders/pending return [] and list_tasks is empty.
-  - Dry runs: create_reminder and add_shopping_item both report "dry run" with
-    no notice and no writes.
-  - Safety: "What do I need to buy?" does not write; a question gate downgrades
-    write proposals, and the action-cue gate is unchanged.
-  - Non-planner question "What time is it?" returns decision note with a
-    summary; it is not treated as a planner answer.
+Changes (0.6.8)
+  - Refined Risograph Memo UI redesign across all screens and overlays:
+    * Cotton paper surfaces (#F5EFE4 / #FFFDF8), deep botanical-pine soy ink
+      (#18342D), thin muted 1-1.25dp borders, soft tinted offset shadows, and
+      risograph spot inks (coral #E34F3A, marigold #F0BA2E, sage #2D6E5C).
+    * Perforated floating memo card (PanelView) with scalloped tear-off bottom
+      edge, dashed perforation rule, subtle riso dot grain, live date / ON AIR
+      stamp header, ruled cream writing sheet for live drafts, marigold
+      PLANNER answer slip, and eucalyptus LOGGED confirmation stamp.
+    * Floating enamel-token bubble (BubbleView): marigold medallion with the
+      Scribe mark and sage draft badge; flips to coral with a stop glyph and
+      expanding dashed registration rings while recording.
+    * 9-bar alternating coral/pine equalizer (WaveformView) and tactile
+      layered press-down buttons (Ui.tactileButton / Ui.tactilePress).
+    * Updated Setup/Settings (MainActivity), full-screen ruled Draft Editor
+      (DraftEditActivity), Models Manager (ModelsActivity), overlay caption and
+      CLOSE drop target (BubbleService), colors.xml, and adaptive launcher icon.
 
 Physical-device verification
-  Not re-run for 0.6.7 on the S24+; the app compiles and lints clean. The new
-  UI is an answer block in the existing card plus reuse of the 0.6.6 response
-  surfaces. Install over 0.6.6 to verify question answers and reminder notices
-  on the phone.
+  Not re-run for 0.6.8 on the S24+; the app compiles and lints clean (0 errors).
+  Core audio, transcription, SAF daily-note append, and server-response flows
+  are untouched from 0.6.7. Install over 0.6.7 to verify the new UI on-device.
 
 Local hand-off APK
-  Path      dist/Scribe-0.6.7-debug.apk
-  Size      18,555,916 bytes
-  SHA-256   fb1386cb95cd1e5cb5956347004ec0be259e7b42227a302ef5543431748641f4
+  Path      dist/Scribe-0.6.8-debug.apk
+  Size      18,396,464 bytes
+  SHA-256   78094f9db17e9ec8e8f6f65cfb796740a72314d7b4a658ae32515161cd048730
   Signature debug, v2 scheme
